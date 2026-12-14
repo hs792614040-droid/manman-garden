@@ -1,0 +1,25 @@
+{
+  "name": "慢慢庭院",
+  "short_name": "慢慢庭院",
+  "description": "与小橘猫一起旅行、绘画、收藏日常。",
+  "lang": "zh-Hans",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./",
+  "background_color": "#ffefd2",
+  "theme_color": "#fff3d8",
+  "display": "standalone",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}
