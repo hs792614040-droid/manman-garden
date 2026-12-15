@@ -5,7 +5,7 @@
   const W=1080, H=1440;
   const inks=['#594236','#D36B58','#ED9B42','#F5CA64','#708D54','#549595','#577BA1','#9E778E'];
   const paper=['#FFFAE9','#DBECD2','#DCEAF1','#FCE4CF','#F6DED6','#FFF'];
-  const moods=['轻快','安静','期待','想念','疲惫','低落'];
+  const moods=window.G.moods;
   const motifs={
     camera:'<rect x="5" y="17" width="54" height="36" rx="8" fill="#D0DEAD"/><path fill="#F8C166" d="M17 17v-5q0-3 4-3h13q3 0 3 3v5ZM45 17v-5h8v5"/><path d="M6 27h52v16H6" fill="#F2CA7F"/><circle cx="31" cy="35" r="14" fill="#FFF7E7"/><circle cx="31" cy="35" r="9" fill="#8FB6C9"/><path stroke="white" d="M26 35q1-4 4-4"/><rect x="46" y="21" width="7" height="4" rx="2" fill="#FCFCDE"/>',
     album:'<g transform="rotate(-10 28 31)"><rect x="6" y="12" width="42" height="43" rx="3" fill="#C5D6A6"/></g><g transform="rotate(8 33 32)"><rect x="14" y="9" width="42" height="46" rx="3" fill="#FFFCED"/><rect x="19" y="14" width="32" height="30" rx="2" fill="#A9D3DB"/><circle cx="42" cy="22" r="4" fill="#FFD26C"/><path d="M19 36q9-13 19 1l7-4q3-2 6 1v10H19Z" fill="#ABCA84"/><path d="M28 49h13"/></g><path fill="#D77868" d="M16 31C-5 16 10 9 16 17 22 8 38 18 16 31Z"/>',
@@ -65,7 +65,7 @@
     return `<div class="at-empty"><div class="at-souvenir">${G.pic(cat,162)}${motif(name,59)}</div><p class="at-quote">${words}</p><button class="btn" ${action}>${label}</button></div>`;
   }
   function moodPicker(value=''){
-    return `<div class="at-swatches" role="group" aria-label="此刻的心情">${moods.map((m,i)=>`<button ${cmd('mood',m)} aria-pressed="${value===m}"><span style="--sw:${[inks[3],inks[4],inks[2],inks[1],inks[6],inks[7]][i]}"></span>${m}</button>`).join('')}</div>`;
+    return `<div class="at-swatches" role="group" aria-label="此刻的心情">${moods.map((m,i)=>`<button ${cmd('mood',m)} aria-pressed="${value===m}"><span style="--sw:${G.colors[i]}"></span>${m}</button>`).join('')}</div>`;
   }
   function toggleMood(root,item,value){
     item.mood=value===item.mood?'':value;
@@ -102,12 +102,13 @@
   }
   function widgets(root) {
     const option=(name,desc,icon,action)=>`<button class="at-option" ${action}>${G.pic(icon,72)}<strong>${name}</strong><small>${desc}</small></button>`;
-    page(root,'小部件',`<div class="at-actions">
+    page(root,'记点什么',`${G.moodRow()}<div class="at-actions">
       ${option('拍照','留住眼前的光','camera',cmd('camera'))}
       ${option('美好瞬间','记下此刻心情','album','data-go="moment"')}
-      ${option('手作画室','涂画、拼贴与笔记','paint','data-go="studio"')}
+      ${option('画室','涂画、拼贴与笔记','paint','data-go="studio"')}
       ${option('写故事','给回忆加一行字','journal','data-go="story"')}
     </div><button class="btn plain at-alone" ${cmd('import')}>${svg('photo',17)} 从相册选照片</button>`,false);
+    G.bindMoods(root);
     const pick=camera=>filePicker(root,camera,image=>G.go('moment',{image,camera:true}));
     return listen(root,{camera:()=>pick(true),import:()=>pick(false)});
   }
@@ -115,11 +116,12 @@
     const list=typeOf(item)==='story'?stories():artworks();
     if(existing)Object.assign(existing,item);
     else list.unshift(item);
-    if(!existing)G.practiceDone?.();
+    const result=!existing&&G.practiceDone(params.practice);
     const saved=G.save();
     if(existing)G.back();
     else G.replace('detail',{id:item.id});
-    Promise.resolve(saved).then(ok=>{if(ok!==false)G.toast(existing?'改动已收好':typeOf(item)==='story'?'故事已装订':'已收入相册')});
+    if(result){G.go('reflect',{item,...result});return}
+    Promise.resolve(saved).then(ok=>{if(ok!==false)G.toast(existing?'改动已收好':typeOf(item)==='story'?'故事已装订':item.mood?'这份心情，已经放在这里了。':'已收入相册')});
   }
   const promptBox=txt=>txt?`<p class="at-prompt">${esc(txt)}</p>`:'';
   function moment(root,p={}){
@@ -155,7 +157,7 @@
   }
   function story(root,p={}){
     const old=findStory(p.id);
-    const draft=p.draft??={title:old?.title||'',body:old?.body||'',artworkIds:[...(old?.artworkIds||(p.artworkId?[p.artworkId]:[]))]};
+    const draft=p.draft??={mood:old?.mood||'',title:old?.title||'',body:old?.body||'',artworkIds:[...(old?.artworkIds||(p.artworkId?[p.artworkId]:[]))]};
     const available=latest(artworks());
     const choices=available.map((a,i)=>`<button ${cmd('add',i)} aria-pressed="${draft.artworkIds.includes(a.id)}">${a.image?thumb(a):motif('story',37)}<span>${esc(a.title)}</span><i>${svg('check',15)}</i></button>`).join('');
     page(root,old?'改写故事':'写故事',`
@@ -165,11 +167,13 @@
         <input class="at-field" data-in="title" value="${esc(draft.title)}" placeholder="给故事起个名字" aria-label="故事标题" maxlength="48">
         <textarea class="at-field at-rule" data-in="body" rows="8" aria-label="故事正文" placeholder="那天，院子里……" maxlength="6000">${esc(draft.body)}</textarea>
       </div>
+      ${moodPicker(draft.mood)}
       <h3 class="at-cap">装订进故事的作品 <small>可多选</small></h3>
       ${available.length?`<div class="at-links">${choices}</div>`:`<div class="at-row"><button class="btn soft" data-go="studio">${svg('edit',17)} 画一幅插图</button><button class="btn soft" data-go="moment">${svg('photo',17)} 选一张照片</button></div>`}
       <button class="btn at-alone" ${cmd('save')}>装订故事</button>`);
     root.querySelectorAll('[data-in]').forEach(el=>{el.oninput=()=>draft[el.dataset.in]=el.value});
     return listen(root,{
+      mood:v=>toggleMood(root,draft,v),
       add:(i,el)=>{
         const id=available[i].id,inc=draft.artworkIds.includes(id);
         draft.artworkIds=inc?draft.artworkIds.filter(v=>v!==id):[...draft.artworkIds,id];
@@ -177,7 +181,7 @@
       },
       save:()=>{
         if(!draft.body.trim()&&!draft.title.trim())return G.toast('写下一行字，就可以装订啦');
-        saveEntry({...old,id:old?.id||identifier(),type:'story',title:draft.title.trim()||draft.body.trim().slice(0,16),body:draft.body.trim(),artworkIds:draft.artworkIds.filter(findArt),createdAt:old?.createdAt||today()},old,p);
+        saveEntry({...old,id:old?.id||identifier(),type:'story',mood:draft.mood,title:draft.title.trim()||draft.body.trim().slice(0,16),body:draft.body.trim(),artworkIds:draft.artworkIds.filter(findArt),createdAt:old?.createdAt||today()},old,p);
       }
     });
   }
@@ -221,13 +225,18 @@
   function dialog(root,content){
     const layer=document.createElement('div');layer.className='at at-shade';
     layer.innerHTML=`<div class="at-box" role="dialog" aria-modal="true">${content}</div>`;
+    const before=document.activeElement,under=[...root.children];under.forEach(el=>el.inert=true)
+    const remove=layer.remove.bind(layer)
+    layer.remove=()=>{remove();under.forEach(el=>el.inert=false);before?.focus()}
     root.append(layer);
+    layer.querySelector('.at-box').setAttribute('aria-label',layer.querySelector('h3')?.textContent||'作品操作')
+    layer.querySelector('input,textarea,button')?.focus();
     layer.addEventListener('click',e=>{if(e.target===layer||e.target.closest('[data-dismiss]'))layer.remove()});
     return layer;
   }
   function detail(root,p={}){
     const item=findArt(p.id)||findStory(p.id);
-    if(!item){page(root,'小仓库',placeholder('album','这页已经轻轻取下了。','data-back','返回'));return}
+    if(!item){page(root,'收藏',placeholder('album','这页已经轻轻取下了。','data-back','返回'));return}
     const isStory=typeOf(item)==='story',isArt=item.type==='art',isCard=item.type==='postcard';
     const linked=isStory?artForStory(item):stories().filter(s=>s.artworkIds?.includes(item.id));
     const image=item.image?`<div class="at-print" data-frame="${Number(item.frame)||0}" data-framed="${!!item.framed}">${thumb(item)}</div>`:'';
@@ -235,6 +244,7 @@
     page(root,kind(item),`<article class="at-sheet at-reading">${image}
       <div class="at-row at-byline">${dateText(item.createdAt,true)} ${item.mood?`<small>${esc(item.mood)}</small>`:''}</div>
       <h2>${esc(item.title)}</h2>
+      ${item.reflection?`<p class="card">留下的一句 · ${esc(item.reflection)}</p>`:''}
       ${item.body?`<p>${esc(item.body)}</p>`:''}
     </article>
     <div class="at-row at-detail-bar">
@@ -321,10 +331,10 @@
   function calendar(root,p={}){
     p.date??=today();
     const byDay={};
-    for(const e of latest([...artworks(),...stories(),...(G.s.events||[])])){
+    for(const e of latest([...artworks(),...stories()])){
       const key=dayKey(e.createdAt);(byDay[key]??=[]).push(e);
     }
-    page(root,'庭院日历',`<div class="at-calendar">
+    page(root,'庭院日历',`<div class="week-summary"></div><div class="at-calendar">
       <div class="at-row at-month">${toolButton('month','上个月','left',-1)}<strong></strong>${toolButton('month','下个月','right',1)}</div>
       <div class="at-week">${Array.from('一二三四五六日',v=>`<span>${v}</span>`).join('')}</div>
       <div class="at-days"></div>
@@ -340,6 +350,7 @@
         const key=dayKey(time);
         return `<button ${cmd('day',time)} aria-label="${dateText(time)}${byDay[key]?' 有记录':''}" aria-pressed="${day===i+1}" class="${dayKey(today())===key?'at-today':''}">${i+1}${byDay[key]?'<i></i>':''}</button>`;
       }).join('');
+      root.querySelector('.week-summary').innerHTML=G.flowers(p.date)
       const items=byDay[dayKey(p.date)]||[];
       root.querySelector('.at-selected').innerHTML=`<h3 class="at-cap">${dateText(p.date)}的庭院</h3>`+(items.length?`<div class="at-list">${items.map(item=>{
         const linked=artworks().includes(item)||stories().includes(item);
@@ -352,6 +363,11 @@
         +(dayKey(p.date)===dayKey(today())?`<button class="btn soft at-alone" data-go="moment">${svg('plus',16)} 记录今天</button>`:'');
     };
     render();
+    const cal=root.querySelector('.at-calendar')
+    if(cal){
+     cal.insertAdjacentHTML('afterend',G.moodRow()+'<p class="muted">如果最近的心情影响了吃饭、睡眠或日常生活，可以考虑找专业的人聊聊。</p>'+G.helpLink)
+     G.bindMoods(root)
+    }
     return listen(root,{
       month:v=>{const d=new Date(p.date);p.date=new Date(d.getFullYear(),d.getMonth()+Number(v),1).getTime();render()},
       today:()=>{p.date=today();render()},day:v=>{p.date=Number(v);render()},
@@ -498,13 +514,14 @@
   function studio(root,p={}){
     const has=id=>(G.s.inv?.[id]||0)>0;
     const original=findArt(p.id);
-    const title=original?'编辑画作':({furniture:'布置小屋',craft:'手作拼贴',note:'图文笔记',free:'手作画室'}[p.mode]||'手作画室');
+    const title=original?'编辑画作':({furniture:'布置小屋',craft:'手作拼贴',note:'图文笔记',free:'画室'}[p.mode]||'画室');
     root.setAttribute('aria-label',title);
     const draft=p.work??={
       now:{paper:paper[0],template:p.mode==='furniture'?'room':'none',objects:[],strokes:[]},
       undo:[],redo:[],tool:['furniture','craft'].includes(p.mode)?'sticker':p.mode==='note'?'text':'pen',
       ink:inks[0],size:18,rubber:55,selected:null,shelf:p.mode==='furniture'?3:0,mood:original?.mood||'',title:original?.title||''
     };
+    root.setAttribute('aria-label','画室')
     root.innerHTML=`<section class="at at-studio">
       <header class="at-row at-head">
         ${toolButton('exit','退出画室','left')}
@@ -548,7 +565,7 @@
       updateControls();schedule();
     };
     const commit=(state,previous=draft.now)=>{
-      draft.undo.push(previous);if(draft.undo.length>70)draft.undo.shift();
+      draft.undo.push(previous);if(draft.undo.length>30)draft.undo.shift();
       draft.redo=[];draft.now=state;redraw();
     };
     const history=key=>{
@@ -622,6 +639,15 @@
       if(custom)custom.onchange=()=>{draft.ink=custom.value;updateControls()};
     }
 
+    const moveByKey=e=>{
+      if(!current()||root.querySelector('.at-shade')||e.target.matches('input,textarea,select'))return
+      const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
+      if(!delta)return
+      e.preventDefault()
+      const obj=current(),step=e.shiftKey?36:8
+      commit(modify({x:clamp(obj.x+step*delta[0],W),y:clamp(obj.y+step*delta[1],H)}))
+    }
+    document.addEventListener('keydown',moveByKey)
     function point(e){
       const r=canvas.getBoundingClientRect();
       return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};
@@ -657,7 +683,7 @@
       const pt=point(e);
       if(drawing){
         const pts=drawing.stroke.points,last=pts[pts.length-1];
-        if(Math.hypot(last.x-pt.x,last.y-pt.y)>1)pts.push(pt);
+        if(pts.length<12000&&Math.hypot(last.x-pt.x,last.y-pt.y)>1)pts.push(pt);
       }
       if(drag?.transform){
         const {obj,pt:start}=drag,dx=pt.x-obj.x,dy=pt.y-obj.y,ox=start.x-obj.x,oy=start.y-obj.y;
@@ -775,7 +801,7 @@
       else if(p.asset)addImage(G.asset(p.asset));
     }
     return ()=>{
-      alive=false;cancelAnimationFrame(frame);detach();
+      document.removeEventListener('keydown',moveByKey);alive=false;cancelAnimationFrame(frame);detach();
       inkLayer.width=inkLayer.height=activeLayer.width=activeLayer.height=canvas.width=canvas.height=1;
     };
   }

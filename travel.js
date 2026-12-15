@@ -53,7 +53,8 @@
     wrap: '吃蔬菜卷时，咔嚓咔嚓的声音把一只小鸟也引来了。',
     rice: '打开饭盒，蛋包饭还是暖的。我认出了你画的那颗番茄爱心。'
   };
-  const timers = [[20, '散步', '20 秒'], [1800, '短途', '半小时'], [7200, '远行', '2 小时'], [14400, '漫游', '4 小时']];
+  routes.forEach((k,i)=>places[k].notes.push(...G.extraLetters.slice(3*i,3*i+3)));
+  const regular = [[1800, '短途', '半小时'], [7200, '远行', '2 小时'], [14400, '漫游', '4 小时']];
   const slots = ['food', 'charm', 'prop'];
   const shopTabs = ['food', 'prop', 'material', 'exchange'];
   const invTabs = ['food', 'prop', 'charm', 'gift'];
@@ -360,7 +361,9 @@
     const prefix = d.toDateString() === now.toDateString() ? '' : `${d.getMonth()+1} 月 ${d.getDate()} 日 `;
     return `${prefix}${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
+  const giftCount=(duration,kit)=>(duration>=14400?3:duration>=7200?2:1)+(kit.charm?1:0);
   function prepare(root, opts = {}) {
+    const timers=state().traveled?regular:[[20,'试走','约 20 秒'],...regular];
     const kit = validBag();
     const dest = routes.includes(opts.dest) ? opts.dest : routes[(state().traveled || 0) % routes.length];
     const duration = timers.some(([n]) => n === opts.duration) ? opts.duration : timers[0][0];
@@ -371,13 +374,17 @@
       <div class="t-places">${routes.map(k => `<button type="button" aria-pressed="${k === dest}" data-tv="dest:${k}">
         ${img(k,'t-landscape')}<span>${places[k].name}</span>${k === dest ? `<i>${ico('check',15)}</i>` : ''}
       </button>`).join('')}</div>
-      <h4 class="t-kicker">旅途时光</h4>
-      <div class="t-durations">${timers.map(([time,name,sub]) => `<button type="button" data-tv="time:${time}" aria-pressed="${time === duration}"><b>${name}</b><small>${sub}</small></button>`).join('')}</div>
+      <h4 class="t-kicker">${duration===20?'第一次出门，先走一小圈，很快带信回来。':'旅途时光'}</h4>
+      <div class="t-durations" style="grid-template-columns:repeat(${timers.length},1fr)">${timers.map(([time,name,sub]) => `<button type="button" data-tv="time:${time}" aria-pressed="${time === duration}"><b>${name}</b><small>${sub}</small></button>`).join('')}</div>
       <div class="t-forecast">${img('guide0','t-mapcat')}<div class="t-plan">
         ${kit.food ? `<div class="t-row"><span>这次带上</span><div class="t-row">${Object.values(kit).map(k => G.pic(k, 37)).join('')}</div></div>` : '<b>先给小猫装一份便当吧。</b>'}
-        <p class="t-note">${place.desc}，回来捎一张明信片和${kit.charm ? '两份' : '一份'}${items[place.gift].name}。${kit.prop === 'camera' ? '还会多拍一张特写。' : kit.prop === 'umbrella' ? '还有一枝蓝色四叶草。' : ''}</p>
+        <p class="t-note">${place.desc}，回来捎一张明信片和${giftCount(duration,kit)} 份${items[place.gift].name}。${kit.prop === 'camera' ? '还会多拍一张特写。' : kit.prop === 'umbrella' ? '还有一枝蓝色四叶草。' : ''}</p>
       </div></div>
+      <details class="echo" ${opts.echo?'open':''}><summary>出门前，想对小猫说一句吗？（选填）</summary>
+        <input aria-label="回音签" maxlength="40" placeholder="最多 40 字，不写也能出发" value="${esc(opts.echo||'')}"><small>原样带回，不分析内容。收信时可让小猫忘掉。</small></details>
       <div class="t-bottom">${action('go', kit.food ? '出发去' + place.name + ' ' + ico('arrow-right') : '去装便当')}</div>`, true, 't-prepare');
+    const field=root.querySelector('.echo input');
+    field.oninput=()=>opts.echo=field.value;
     const update = changes => { Object.assign(opts, { dest, duration }, changes); prepare(root, opts); };
     bind(root, {
       dest: k => update({ dest: k }),
@@ -389,9 +396,16 @@
         button.disabled = true;
         const s = state(), now = Date.now();
         const index = s.visits?.[dest] || 0;
+        const mood=G.recentMood(),hour=new Date(now+duration*1000).getHours();
+        const calm=['低落','疲惫','孤单','不安','说不清'].includes(mood)||hour>=21||hour<6;
+        const used=s.readLetters?.[dest]||[];
+        const cycle=used.slice(Math.floor(used.length/6)*6);
+        const order=[0,1,2,3,4,5].map(i=>(i+index%3+(calm?3:0))%6);
+        const letterId=order.find(i=>!cycle.includes(i))??0;
+        s.paused=false;s.tutorial='';
         s.trip = {
           id: G.id(), from: now, at: now + duration * 1000, dest, duration, kit, name: s.name, last: now,
-          letter: place.notes[index % place.notes.length], arrived: false
+          letter: place.notes[letterId], letterId, reread:used.includes(letterId),echo:field.value.slice(0,40),mood,arrived:false
         };
         setQty(kit.food, -1);
         if (kit.charm) setQty(kit.charm, -1);
@@ -429,7 +443,7 @@
   function onRoad(root, trip) {
     const { dest, from, at, kit } = trip;
     const place = places[dest];
-    const timeText = trip.duration === 20 ? '出门走一小圈就回来' : `预计 ${clock(at)} 左右到家`;
+    const timeText = trip.duration === 20 ? '第一次试走 · 约 20 秒' : `预计 ${clock(at)} 左右到家`;
     const plan = `<div class="t-plan">
       <div class="t-row"><span>${clock(from)} 出门</span><div class="t-row">${Object.values(kit).map(k => G.pic(k, 32)).join('')}</div></div>
       <p class="t-note">旅途中可以离开庭院。等${sceneName()}回来，记得看看信箱。</p>
@@ -438,8 +452,10 @@
       <h3>${sceneName()}去${place.desc}了</h3>
       <div class="t-road" aria-hidden="true">${ico('map-pin')}<div><i>${img('walk','t-walking')}</i></div>${ico('mail')}</div>
       <div class="row t-when">${ico('clock')} ${timeText}</div>
-      ${plan}<div class="t-bottom">${action('stay', '慢慢走吧')}</div>`, false, 't-center t-away');
-    bind(root, {stay: () => G.close()});
+      ${plan}${trip.duration>=7200?'<p class="card">途中便签 · '+esc(place.notes[(trip.letterId+1)%6]||place.desc)+'</p>':''}
+      <div class="row feelings"><button class="chip" data-go="studio">去画一张</button><button class="chip" data-go="guide">挑个小练习</button>${slimBtn('sit','坐一会儿')}</div>
+      <div class="t-bottom">${action('stay', '慢慢走吧')}</div>`, false, 't-center t-away');
+    bind(root, {stay: () => G.close(),sit:()=>{G.close();G.$('#sit').click()}});
     const marker = root.querySelector('.t-road i');
     const tick = (check = true) => {
       const now = Date.now();
@@ -461,15 +477,17 @@
   function postcard(root, trip) {
     const { dest, kit } = trip;
     const place = places[dest];
-    const nr = kit.charm ? 2 : 1;
+    const nr = giftCount(trip.duration,kit);
     const header = `<div class="t-picture">
       ${img(dest, 't-landscape')}
       <span>${ico('map-pin')} ${place.name}<small>${receivedStamp(trip.at)}</small></span>
-      <div class="t-postmark" aria-hidden="true">${ico('paw-print', 22)}<b>寄心邮局</b></div>
+      <div class="t-postmark" aria-hidden="true">${ico('paw-print', 22)}<b>${trip.duration>=14400?'远行邮戳':'寄心邮局'}</b></div>
     </div>`;
     view(root, '一封回信', `<article class="t-card">
       ${header}
-      <div class="t-letter"><p>${esc(trip.letter)}</p><span>—— ${sceneName()}</span></div></article>
+      <div class="t-letter">${trip.reread?'<small>重读 · 今天再读，也许不一样。</small>':''}<p>${esc(trip.letter)}</p><span>—— ${sceneName()}</span></div></article>
+      ${trip.echo?`<article class="card stack echo"><h3>回音签</h3><p>出门前你说的『${esc(trip.echo)}』</p><small>${({疲惫:'它把这句话折好，放在太阳底下晒了一路。',低落:'它把这句话放在离胸口最近的口袋里。',想念:'它把你的话带到远方，让风也听了一遍。'})[trip.mood]||'小猫把这句话原样带回来了，一个字也没丢。'}</small>${slimBtn('forget','忘掉这句话')}</article>`:''}
+      <label class="row">收信时的心情<select aria-label="收信时的心情"><option value="">先不选</option>${G.moods.map(m=>'<option>'+m+'</option>').join('')}</select></label>
       <div class="t-gifts">
         <span>${G.pic(place.gift,42)}${items[place.gift].name} × ${nr}</span>
         ${kit.prop === 'umbrella' ? `<span>${G.pic('lucky',38)}蓝色四叶草 × 1</span>` : ''}
@@ -478,7 +496,7 @@
       ${trip.song?'<button class="arrival-music" data-go="music">'+G.pic('disc',32)+'<span>新曲 · '+G.trackTitle(trip.song)+'</span>'+ico('chevron-right')+'</button>':''}
       <p class="t-note t-center">收下后，可以在相册和故事里重温旅途。</p>
       <div class="t-bottom">${action('receive', '收下明信片和礼物')}</div>`, false, 't-post');
-    bind(root, { receive: (_, btn) => receive(root, trip, btn) });
+    bind(root, {forget:()=>{trip.echo='';G.save();root.querySelector('.echo')?.remove()}, receive: (_, btn) => receive(root, trip, btn) });
   }
 
   function extraPhoto(root, trip) {
@@ -516,7 +534,7 @@
     const place = places[dest];
     const title = `来自${place.name}的明信片`;
     const body = trip.letter + '\n\n—— ' + s.name;
-    const main = { id:G.id(), type:'postcard', image:G.asset(dest), title, mood:'', createdAt:at, body };
+    const main = { id:G.id(), type:'postcard', image:G.asset(dest), title, mood:root.querySelector('select').value, createdAt:at, body };
     const related = [main.id];
     if (kit.prop === 'camera') {
       const extra = { id:G.id(), type:'photo', title:place.name+'的一角', mood:'', createdAt:at };
@@ -525,9 +543,10 @@
       related.push(extra.id);
     }
     s.artworks.unshift(main);
-    const story = trip.letter + '\n\n' + lunchNotes[kit.food] + '\n\n—— ' + s.name;
+    const story = trip.letter + '\n\n' + lunchNotes[kit.food] + '\n\n—— ' + s.name+(trip.echo?'\n\n出门前，我让它带上一句话：『'+trip.echo+'』。它原样带回来了。':'');
     s.stories.unshift({ id:G.id(), title:`${s.name}在${place.name}`, body:story, artworkIds:related, createdAt:at });
-    setQty(place.gift, kit.charm ? 2 : 1);
+    setQty(place.gift,giftCount(trip.duration,kit));
+    s.readLetters||={};(s.readLetters[dest]||=[]).push(trip.letterId??0);
     if (kit.prop === 'umbrella') setQty('lucky', 1);
     s.visits ||= {};
     s.visits[dest] = (s.visits[dest] || 0) + 1;
@@ -540,7 +559,7 @@
     G.close();
     G.go('album');
     G.go('detail', { id:main.id });
-    G.toast('已收入相册、故事和图鉴', 1450);
+    G.toast(s.traveled===1?'已收好。花圃里偶尔会开蓝色四叶草，可以当护身符。':'已收入相册、故事和图鉴', 2800);
   }
   function journey(root, opts = {}) {
     if (!state().trip) return prepare(root, opts);
