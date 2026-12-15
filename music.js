@@ -12,7 +12,7 @@ function reveal(){
 }
 G.openLetter=(replay=false)=>{
  film.querySelector('.postcard i').innerHTML=pic('mailcat',120)
- if(G.s.reduce)return reveal()
+ if(G.s.reduce&&!replay)return reveal()
  if(replay)document.documentElement.classList.remove('reduce')
  intro.classList.add('behind');intro.inert=true
  film.hidden=false

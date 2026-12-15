@@ -2,8 +2,6 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
-<meta name="description" content="和橘猫阿禾一起画画、写字、拍照，等一封旅行来信。这里提供日常陪伴与记录，不提供心理诊断或治疗。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fff3d8">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,28 +17,12 @@
 <link rel="stylesheet" href="pages.css">
 <link rel="stylesheet" href="travel.css">
 <link rel="stylesheet" href="atelier.css">
-<link rel="stylesheet" href="care.css">
 </head>
 <body>
 <main id="app" aria-label="寄心庭院">
   <section id="scene" data-step="" aria-label="庭院" hidden>
-    <button id="sit" class="ghost-eye" data-act="calm" aria-haspopup="dialog">坐一会儿</button>
-    <button id="resume-intro" class="ghost-eye" data-act="resume" hidden>开始</button>
-    <div id="coach" role="status" aria-live="polite"></div>
-    <div id="world"><img id="view" alt=""><div id="air"></div><div id="objects"></div><div id="patch" role="group" aria-label="薰衣草花圃"></div></div>
-    <div id="hud"></div>
-    <section id="calm" role="dialog" aria-modal="true" aria-label="坐一会儿" aria-describedby="calm-note" hidden>
-      <button id="calm-exit" aria-keyshortcuts="Escape">回到庭院</button>
-      <div class="calm-dock">
-        <div class="calm-actions">
-          <button id="calm-cat">看看猫</button>
-          <button id="calm-rain" aria-pressed="false"><span>听一会儿雨</span></button>
-          <button id="calm-flowers">看看花</button>
-        </div>
-        <p id="calm-note">不用做什么，坐够了就回去。</p>
-        <span id="calm-status" role="status" aria-live="polite"></span>
-      </div>
-    </section>
+    <div id="world"><img id="view" src="art/yard.webp" alt=""><div id="air"></div><div id="objects"></div><div id="patch" role="group" aria-label="薰衣草花圃"></div></div>
+    <div id="hud"></div><div id="coach"></div>
   </section>
   <section id="intro" class="behind" aria-label="启动页">
     <div class="cover"></div><div id="breeze"></div>
@@ -56,10 +38,7 @@
       <p>把心事种下，慢慢长出光</p>
     </div>
     <button id="entry-settings" data-go="settings" aria-label="设置" disabled></button>
-    <div class="entry-actions">
-      <button id="start" disabled><span id="paw"></span><b>开始</b></button>
-      <button id="sit-first" aria-haspopup="dialog" disabled>先坐一会儿</button>
-    </div>
+    <button id="start" disabled><span id="paw"></span><b>开始</b></button>
   </section>
   <section id="prologue" aria-label="开场动画">
     <div class="letterdrop" aria-hidden="true"><div class="letter-shell">
@@ -69,9 +48,9 @@
     <div class="postline">一封来自庭院的信</div>
     <button id="skip-film" aria-label="跳过开场动画">跳过</button>
   </section>
-  <button id="unsaved" data-go="privacy" hidden>尚未保存 · 导出备份</button><div id="pages"></div><div role="status" aria-live="polite" id="toast" hidden></div>
+  <div id="pages"></div><div role="status" aria-live="polite" id="toast" hidden></div>
 </main>
-<script defer src="icons.js"></script><script defer src="objects.js"></script>
-<script defer src="core.js"></script><script defer src="care.js"></script><script defer src="travel.js"></script>
-<script defer src="atelier.js"></script><script defer src="pages.js"></script><script defer src="music.js"></script><script defer src="garden.js"></script>
+<script src="icons.js"></script><script src="sprites.js"></script>
+<script src="core.js"></script><script src="travel.js"></script>
+<script src="atelier.js"></script><script src="pages.js"></script><script src="music.js"></script><script src="garden.js"></script>
 </body></html>
