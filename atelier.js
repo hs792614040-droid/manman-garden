@@ -505,7 +505,7 @@
       if(![data.w,data.h,data.x,data.y,data.angle].every(Number.isFinite))throw Error('layer');
       if(data.text||data.tape)return layer;
       const source=asset?G.asset(asset):record.sources?.[slot];
-      if(!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(source))throw Error('source');
+      if(!asset&&!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(source))throw Error('source');
       if(!cache.has(source))cache.set(source,fileImage(source));
       return {...layer,img:await cache.get(source)};
     }));

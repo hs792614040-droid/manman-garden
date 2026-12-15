@@ -501,7 +501,7 @@
 
   function extraPhoto(root, trip) {
     const art = root.querySelector('.t-landscape');
-    if (!art?.naturalWidth) return G.asset(trip.dest);
+    if (!art?.naturalWidth) return G.postcard(trip.dest);
     const c = document.createElement('canvas');
     c.width = 900; c.height = 1080;
     const ctx = c.getContext('2d');
@@ -534,11 +534,11 @@
     const place = places[dest];
     const title = `来自${place.name}的明信片`;
     const body = trip.letter + '\n\n—— ' + s.name;
-    const main = { id:G.id(), type:'postcard', image:G.asset(dest), title, mood:root.querySelector('select').value, createdAt:at, body };
+    const main = { id:G.id(), type:'postcard', image:G.postcard(dest), title, mood:root.querySelector('select').value, createdAt:at, body };
     const related = [main.id];
     if (kit.prop === 'camera') {
       const extra = { id:G.id(), type:'photo', title:place.name+'的一角', mood:'', createdAt:at };
-      try { extra.image = extraPhoto(root, trip); } catch { extra.image = G.asset(dest); }
+      try { extra.image = extraPhoto(root, trip); } catch { extra.image = G.postcard(dest); }
       s.artworks.unshift(extra);
       related.push(extra.id);
     }

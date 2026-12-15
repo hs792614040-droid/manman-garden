@@ -171,7 +171,8 @@ function valid(s){
   function entry(a){
    if(!record(a)||!timestamp(a.createdAt)||!id(a.id)||ids.has(a.id)||a.mediaRef)return false
    ids.add(a.id)
-   return text(a.title,500)&&text(a.body??'',12000)&&text(a.mood??'',30)&&text(a.reflection??'',280)&&(!a.image||image(a.image))&&(!a.design||paper(a.design))&&(!a.artworkIds||list(a.artworkIds,5000,id))&&count(a.frame??0)
+   const postcard=text(a.image,48)&&/^art\/objects\/(sea|forest|town|hill)\.webp$/.test(a.image)
+   return text(a.title,500)&&text(a.body??'',12000)&&text(a.mood??'',30)&&text(a.reflection??'',280)&&(!a.image||postcard||image(a.image))&&(!a.design||paper(a.design))&&(!a.artworkIds||list(a.artworkIds,5000,id))&&count(a.frame??0)
   }
   if(!list(s.artworks,20000,entry)||!list(s.stories,20000,a=>entry(a)&&list(a.artworkIds,5000,id))||!list(s.events,100000,a=>record(a)&&timestamp(a.createdAt)&&text(a.text,1000)))return false
   if(!list(s.future??[],3,a=>id(a.id)&&timestamp(a.at)&&timestamp(a.createdAt)&&text(a.text,140))||!text(s.nextWeek??'',40))return false
@@ -218,7 +219,7 @@ function confirmData(root,{s}){
 function about(root){
  panel(root,'关于庭院',fold(`<div class="row">${pic('walk',119)}</div><h3 style="text-align:center">把心事种下，慢慢长出光</h3>
  <p>橘猫阿禾住在一座会寄明信片的庭院。风景信来自预先写好的故事，庭院不会解读你的文字。你可以改它的名字，为它挑一份便当，也可以在没有目的地的日子里，涂一张画。</p>
- ${small('寄心庭院 2.2　·　橘猫旅行手账<br>标题使用站酷快乐体，小图标使用 Lucide。')}
+ ${small('寄心庭院 2.2.1　·　橘猫旅行手账<br>标题使用站酷快乐体，小图标使用 Lucide。')}
  <p class="muted">${G.boundary}</p>${G.helpLink}<button class="btn" data-go="guide">和小猫做个练习</button><button class="btn plain" data-go="privacy">查看隐私说明</button>`))
 }
 G.register({create,journeyHub,tools,encyclopedia,storehouse,settings,privacy,restore:confirmData,erase:confirmData,purse,news,menu,about})

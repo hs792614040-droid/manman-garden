@@ -6,6 +6,7 @@ G.id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10)
 G.esc=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))
 G.icon=(k,w=24)=>`<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${window.ICONS[k]||window.ICONS.leaf}</svg>`
 G.asset=k=>window.SPRITES[k]||''
+G.postcard=k=>location.protocol==='file:'?G.asset(k):'art/objects/'+k+'.webp'
 G.pic=(k,w=56)=>`<img class="pic pic-${k}" src="${G.asset(k)}" draggable="false" alt="" width="${w}" height="${w}">`
 let toastTimer,dispose
 G.toast=(msg,ms=2450)=>{
@@ -91,6 +92,7 @@ G.save=()=>{
 }
 G.bonusDue=()=>G.s.lastDay!==G.day()&&Date.now()-(G.s.lastBonusAt||0)>=72000000
 G.load=async()=>{
+ await window.objectsReady
  let data
  if(window.isNativeGarden){
   const loaded=await G.native({action:'load'})
@@ -113,6 +115,12 @@ G.load=async()=>{
 // Keep the existing account, journey and artwork identifiers.
 G.upgrade=data=>{
  const s=Object.assign(G.defaults(),data||{})
+ if(location.protocol==='file:'){
+  for(const a of s.artworks){
+   const key=/^art\/objects\/(sea|forest|town|hill)\.webp$/.exec(a.image||'')?.[1]
+   if(key)a.image=G.asset(key)
+  }
+ }
  if(!s.revision){
   for(const item of s.events){
    if(item.text)item.text=item.text.replaceAll('\u4e09\u53f6\u8349','紫色薰衣草').replaceAll('\u56db\u53f6\u8349','蓝色四\u53f6草')
@@ -295,6 +303,10 @@ document.addEventListener('visibilitychange',()=>{
 })
 if(location.protocol!=='file:'){
  const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)
- if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
+ if('serviceWorker'in navigator){
+  const warm=()=>navigator.serviceWorker.ready.then(reg=>reg.active?.postMessage('warm'))
+  navigator.serviceWorker.addEventListener('controllerchange',warm)
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(warm).catch(()=>{})
+ }
 }
 })();
