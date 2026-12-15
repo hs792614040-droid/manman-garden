@@ -13,7 +13,7 @@ function menu(root){
  const s=G.s
  panel(root,'庭院菜单',fold(`<button data-go="name" class="profile">${pic('cat',67)}<span><strong>${esc(s.name)}</strong><small>轻点修改名字</small></span>${icon('pencil-line',19)}</button>
  <div class="grid3 cubbies">${nav('tools','pencil','工具栏')}${nav('inventory','backpack','物品栏')}${nav('storehouse','chest','小仓库')}${nav('guide','map','伴猫前行')}${nav('studio','paint','画室')}${nav('stories','book','故事')}</div>
- <div class="settings-group">${row('settings','settings-2','庭院设置','四季与声音')}${row('privacy','shield-check','隐私与数据')}${row('about','info','关于庭院')}</div>`))
+ <div class="settings-group">${row('music','music-2','花信留声机','旅途唱片')}${row('settings','settings-2','庭院设置','四季与声音')}${row('privacy','shield-check','隐私与数据')}${row('about','info','关于庭院')}</div>`))
 }
 function storehouse(root){
  const list=[['catalog','journal','图鉴'],['album','album','相册'],['stories','book','故事'],['museum','paint','博物馆'],['encyclopedia','plant','百科'],['calendar','calendar','日历']]
@@ -79,7 +79,7 @@ function tools(root,p){
 }
 function encyclopedia(root){
  const notes=[
- ['clover','三片小叶，四片幸运','三叶草看起来像三片叶子，其实常是一片复叶上的三枚小叶。画一个小圆心，再给它添上三颗心，就有了自己的草圃。'],
+ ['clover','紫色恬静，蓝色的爱','薰衣草的小花沿着细长的茎一层层绽放。紫色薰衣草在庭院里代表恬静，可以换取便当和道具。小猫把稀有的蓝色薰衣草叫作“蓝色四叶草”，带它远行，寄回一份额外的心意。'],
  ['paint','给颜色留一点空白','选一种颜色画出今天，再用它的深浅变化填满一个角落。试试留下一点纸的本色，它也可以是光。'],
  ['paper','拼贴的边缘','手撕纸会留下细小的纤维。把撕边和剪边放在一起，试试哪一种更适合你的画面。'],
  ['camera','借一扇小窗','拍照前，用双手围出一个小方框。移动这个小窗，直到你愿意多看一会儿，再按下快门。'],
@@ -90,8 +90,8 @@ function encyclopedia(root){
 }
 function purse(root){
  const s=G.s
- panel(root,'我的草圃',fold(`<div class="profile">${pic('clover',74)}<div><strong>${s.clovers} 株三叶草</strong>${small(`已采摘 ${s.harvested} 株，收有 ${s.inv.lucky||0} 枚四叶草`)}</div></div>
- <p>在庭院草圃里轻轻划过，就能摘下三叶草。休息一会儿，小叶子会再长出来。</p>${small('每天第一次回来还有 10 株。带白圈的四叶草可以装进背包，当作旅行护身符。')}
+ panel(root,'我的花圃',fold(`<div class="profile">${pic('clover',74)}<div><strong>${s.clovers} 株紫色薰衣草</strong>${small(`已采摘 ${s.harvested} 株`)}</div></div>
+ <p>在花圃中轻轻划过，采下紫色薰衣草。花朵会慢慢再开，每天第一次回来还会收到 10 株。</p><div class="profile">${pic('lucky',65)}<div><strong>${s.inv.lucky||0} 枝蓝色四叶草</strong>${small('有白圈的蓝色薰衣草，是小猫的旅行护身符。')}</div></div>
  <button class="btn" data-do="yard">去庭院采集</button><button class="btn plain" data-go="shop">逛逛商店</button>`))
  bind(root,()=>G.scene('yard'))
 }
@@ -115,9 +115,9 @@ function settings(root){
  <button class="btn plain" data-do="replay">重看开屏动画</button>`),{full:true,cls:'settings-panel'})
  b.scrollTop=prev
  b.querySelector('input').oninput=e=>{s.vol=Number(e.target.value);e.target.nextElementSibling.textContent=s.vol+'%';G.audio()}
- b.querySelector('input').onchange=()=>G.save()
+ b.querySelector('input').onchange=()=>{G.save();G.sound('tap')}
  bind(root,async action=>{
-  if(action==='replay'){G.close();G.startOver();G.$('#start b').textContent='回到庭院';return}
+  if(action==='replay'){G.close();G.startOver(true);return}
   if(action==='notify'){
    if(!s.notify&&!(await G.native({action:'authorize'})).ok)return G.toast('可在系统设置中允许庭院发送通知。')
    s.notify=!s.notify;G.schedule()
@@ -135,7 +135,7 @@ function privacy(root){
  ${small('请在更换设备或清理浏览器数据前导出。备份包含原图与文字，没有密码保护，请自行妥善保管。')}</div>
  <div class="card stack"><h3>我的庭院</h3>${small(`作品 ${G.s.artworks.length} 件，故事 ${G.s.stories.length} 篇`)}
  <button class="btn" data-do="export">${icon('download',19)} 导出完整备份</button><button class="btn plain" data-do="import">从备份恢复</button><input type="file" accept=".json,application/json" hidden></div>
- <p class="muted">慢慢庭院用来陪伴与记录，不提供心理诊断或治疗。如处于危机中，请立即联系当地专业机构或紧急服务。</p>
+ <p class="muted">寄心庭院用来陪伴与记录，不提供心理诊断或治疗。如处于危机中，请立即联系当地专业机构或紧急服务。</p>
  <button class="btn soft" data-go="erase">清空本机庭院</button>`),{full:true})
  const input=root.querySelector('input')
  input.onchange=async()=>{
@@ -149,7 +149,7 @@ function privacy(root){
  }
  bind(root,async k=>{
   if(k==='import')input.click()
-  else try{await G.share(`慢慢庭院-${G.day()}.json`,JSON.stringify({format:'manman-garden-1',garden:G.s}))}catch{G.toast('导出中断了，请再试一次。')}
+  else try{await G.share(`寄心庭院-${G.day()}.json`,JSON.stringify({format:'manman-garden-1',garden:G.s}))}catch{G.toast('导出中断了，请再试一次。')}
  })
 }
 function valid(s){
@@ -166,7 +166,7 @@ function confirmData(root,{s}){
  <button class="btn soft" data-do="ok">${replacing?'确认替换':'确认清空'}</button><button class="btn plain" data-back>先保留现状</button>`))
  bind(root,async(_,btn)=>{
   btn.disabled=true
-  const old=G.s;G.s=s||G.defaults();G.s.notify=false
+  const old=G.s;G.musicReset();G.s=G.upgrade(s);G.s.notify=false
   if(!await G.save()){G.s=old;G.refresh();btn.disabled=false;return}
   await G.schedule();G.audio();G.close()
   if(replacing){G.reloadGarden();G.tick();G.toast('庭院已经恢复。')}
@@ -176,7 +176,7 @@ function confirmData(root,{s}){
 function about(root){
  panel(root,'关于庭院',fold(`<div class="row">${pic('walk',119)}</div><h3 style="text-align:center">把心事种下，慢慢长出光</h3>
  <p>橘猫阿禾住在一座会回信的庭院。你可以改它的名字，为它挑一份便当，也可以在没有目的地的日子里，涂一张画。</p>
- ${small('慢慢庭院 1.0　·　橘猫旅行手账<br>标题使用站酷快乐体，小图标使用 Lucide。')}
+ ${small('寄心庭院 2.0　·　橘猫旅行手账<br>标题使用站酷快乐体，小图标使用 Lucide。')}
  <button class="btn" data-go="guide">和小猫做个练习</button><button class="btn plain" data-go="privacy">查看隐私说明</button>`))
 }
 G.register({guide,practice,tools,encyclopedia,storehouse,settings,privacy,restore:confirmData,erase:confirmData,purse,news,menu,about})

@@ -50,9 +50,22 @@ G.load=async()=>{
   try{db=await getDB();data=await transact()}catch(e){db=null}
   if(!data)try{data=JSON.parse(localStorage.getItem(storageKey))}catch(e){offline=true}
  }
- G.s=Object.assign(G.defaults(),data||{})
+ G.s=G.upgrade(data)
  if(offline&&!db)G.toast('浏览器未允许本机存储，离开前请先导出备份。',4400)
- if(G.s.lastDay!==G.day()){G.s.lastDay=G.day();G.s.clovers+=10;G.log('回到庭院，捡到了 10 株三叶草');G.welcome=true}
+ if(G.s.lastDay!==G.day()){G.s.lastDay=G.day();G.s.clovers+=10;G.log('回到庭院，捡到了 10 株紫色薰衣草');G.welcome=true}
+}
+// Keep the existing account, journey and artwork identifiers.
+G.upgrade=data=>{
+ const s=Object.assign(G.defaults(),data||{})
+ if(!s.revision){
+  for(const item of s.events){
+   if(item.text)item.text=item.text.replaceAll('\u4e09\u53f6\u8349','紫色薰衣草').replaceAll('\u56db\u53f6\u8349','蓝色四\u53f6草')
+  }
+ }
+ s.revision=2
+ s.songs=Array.isArray(s.songs)?s.songs.filter(x=>x&&typeof x.dest==='string'&&Object.hasOwn(G.destinations,x.dest)):[]
+ s.track=Number.isInteger(s.track)?Math.min(s.songs.length,Math.max(0,s.track)):0
+ return s
 }
 G.register=obj=>Object.assign(routes,obj)
 G.current=()=>stack.at(-1)?.key
@@ -64,6 +77,7 @@ function draw(){
  const top=stack.at(-1)
  layer.replaceChildren()
  $('#scene').inert=!!top
+ $('#intro').inert=!!top
  if(!top){G.refresh?.();return}
  const root=document.createElement('section')
  root.className='page';root.dataset.page=top.key
@@ -180,10 +194,11 @@ function wake(){
   if(G.s)G.audio()
  }catch{}
 }
+G.audioBus=()=>{wake();return {ac,bus}}
 app.addEventListener('pointerdown',wake,{passive:true})
 document.addEventListener('visibilitychange',()=>{G.audio();if(!document.hidden&&G.s)G.tick?.()})
 if(location.protocol!=='file:'){
  const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)
- if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+ if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
 }
 })();

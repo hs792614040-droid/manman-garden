@@ -8,6 +8,7 @@ function motes(n,kind){
  return Array.from({length:n},(_,i)=>`<i class="mote ${kind}" style="${dot((i*29+7)%99,(i*43+2)%104)};--spin:${i%2?1:-1};--d:${7+(i*13%7)}s;animation-delay:-${i*1.2}s;--sz:${(i*7%6)+4}px"></i>`).join('')
 }
 $('#breeze').innerHTML=motes(14,'goldpetal')
+$('#entry-settings').innerHTML=icon('settings',23)
 $('#paw').innerHTML=icon('paw-print',26)
 const season=()=>G.s.season==='auto'?['winter','spring','summer','fall'][Math.floor((new Date().getMonth()+1)%12/3)]:G.s.season
 const night=()=>G.s.theme==='night'||(G.s.theme==='auto'&&(new Date().getHours()>=19||new Date().getHours()<6))
@@ -48,16 +49,17 @@ function refreshHud(){
  const pet=`<button class="pet ${sleep?'doze':''}" aria-label="${esc(s.name)}" data-act="pet">${pic(cat||'walk',124)}${sleep?'<b>z z Z</b>':''}</button>`
  objects.innerHTML=(indoor?
  `<button class="spot inside-door" data-act="yard" aria-label="从门回到庭院"></button><button class="spot loft" data-act="nap" aria-label="到阁楼休息"></button>
- <button class="spot desk" data-go="studio" aria-label="书桌创作"></button><button class="spot cabinet" data-go="storehouse" aria-label="打开小仓库"></button>
+ <button class="gram-object" data-go="music" aria-label="花信留声机">${pic('gramophone',77)}<span>♫</span></button><button class="spot desk" data-go="studio" aria-label="书桌创作"></button><button class="spot cabinet" data-go="storehouse" aria-label="打开小仓库"></button>
  ${!trip?`<button class="bag-object" aria-label="收拾背包" data-act="pack">${pic('backpack',74)}<b>背包</b></button>`:''}`:
  `<button class="spot door" data-act="home" aria-label="推门进小屋"></button>
  <button class="spot mailbox" aria-label="信箱" data-go="${trip?'trip':'news'}">${arrived?`<b>${pic('envelope',44)}</b>`:''}</button>
  <button class="spot pond" aria-label="池塘" data-act="pond"></button>`)+
  (s.decor?`<button class="decor" data-act="decorate" aria-label="布置摆件">${pic(s.decor,69)}</button>`:'')+
  (cat?pet:'')
- hud.innerHTML=`<div class="topbar"><div class="purse"><button data-go="purse" aria-label="三叶草收支">${pic('clover',32)}<b id="amount">${s.clovers}</b>${icon('plus',16)}</button></div>
+ hud.innerHTML=`<div class="topbar"><div class="purse"><button data-go="purse" aria-label="紫色薰衣草收支">${pic('clover',32)}<b id="amount">${s.clovers}</b>${icon('plus',16)}</button></div>
  ${tile('storehouse','小仓库','chest','chest')}
  <span class="stretch"></span>${tile('widgets','小部件','camera')}${tile('guide','伴猫前行','map')}${tile('menu','菜单','#menu')}</div>
+ <button class="ghost-eye scene-settings" data-go="settings" aria-label="庭院设置">${icon('settings',20)}</button>
  <button class="ghost-eye" data-act="quiet" aria-label="收起界面">${icon('eye-off',18)}</button>
  <div class="siderail">${indoor?tile('@pack','背包','backpack')+tile('trip',arrived?'回信':trip?'旅途':'出行',arrived?'envelope':'walk'):tile('calendar','日历','calendar')+tile(trip?'trip':'news',arrived?'收信':trip?'旅途':'公告','envelope',arrived?'hasmail':'')}
  ${tile('shop','商店','store')}${tile(indoor?'@yard':'@home',indoor?'庭院':'小屋',indoor?'plant':'cottage','switch')}</div>
@@ -74,7 +76,7 @@ function updatePatch(){
   el.dataset.lucky=lucky;el.dataset.ready=picked?'n':'y'
   el.classList.toggle('lucky',lucky);el.classList.toggle('picked',picked)
   el.disabled=picked
-  el.setAttribute('aria-label',lucky?'拾取四叶草':'采摘三叶草')
+  el.setAttribute('aria-label',lucky?'采摘蓝色四叶草':'采摘紫色薰衣草')
   el.innerHTML=pic(lucky?'lucky':'clover',54)
  }
 }
@@ -89,15 +91,15 @@ function harvest(el){
  const before=s.tutorial
  if(isLucky){
   s.inv.lucky=(s.inv.lucky||0)+1
-  G.log('在庭院拾到一株四叶草')
+  G.log('在庭院拾到一枝蓝色四叶草')
   if(before)s.tutorial='home'
-  G.toast('四叶草收好啦，可以放进背包当护身符。')
+  G.toast('蓝色四叶草收好啦，可以放进背包当护身符。')
  }else{
   s.clovers+=1;s.harvested++
   if(before==='harvest')s.tutorial='lucky'
  }
  s.plants[i]={next:Date.now()+60000+(i*37%75)*1000,lucky:Math.random()<.065}
- popAt(el,isLucky?'四叶草':'＋1')
+ popAt(el,isLucky?'蓝色四叶草':'＋1')
  G.sound('pick');updatePatch()
  G.refresh()
  stashSoon()
@@ -141,10 +143,10 @@ function updateCoach(){
  if(!t){coach.replaceChildren();return}
  const [title,caption,a]={
   discover:['咦，院子里有只小橘猫','轻轻点它，打声招呼吧','pet'],
-  harvest:['先摘几株三叶草吧','在草圃上左右滑动，就能攒起来换便当','harvest'],
-  lucky:['中间那株，有四片叶子！','点一下，给小猫留一枚护身符','lucky'],
+  harvest:['先摘几株紫色薰衣草吧','在花圃上左右滑动，就能攒起来换便当','harvest'],
+  lucky:['看，花圃里有一抹蓝！','摘下这枝蓝色四叶草，给小猫当护身符','lucky'],
   home:['去小屋收拾行李吧','推开绿门，给小猫带一份便当','home'],
-  pack:['背包就放在柜子边','装进便当和四叶草，选个地方散散步','pack']
+  pack:['背包就放在柜子边','装进便当和蓝色四叶草，选个地方散散步','pack']
  }[t]||[]
  if(!title)return
  coach.innerHTML=`<button class="skip" data-act="skip">跳过引导 ${icon('chevron-right',14)}</button>
@@ -152,18 +154,18 @@ function updateCoach(){
  <svg viewBox="0 0 100 100" class="arrow" aria-hidden="true"><path d="M17 6Q92 14 69 83" stroke-dasharray="6 9"/><path d="m50 65 16 22 23-15"/></svg></div>`
 }
 G.refresh=()=>{
- if(!ready)return
- apply();scene.classList.toggle('quiet',quiet);refreshHud();updateCoach()
+ if(!G.s)return
+ apply();if(!ready)return;scene.classList.toggle('quiet',quiet);refreshHud();updateCoach()
 }
 const finishIntro=()=>{
  intro.hidden=true;scene.hidden=false;ready=true
  G.checkTrip();G.refresh();plant()
- if(G.welcome){G.toast('早些时候，风送来了 10 株三叶草。');G.welcome=false}
+ if(G.welcome){G.toast('早些时候，风送来了 10 株紫色薰衣草。');G.welcome=false}
  G.save()
 }
 G.tick=()=>{
  if(!ready)return
- if(G.s.lastDay!==G.day()){G.s.lastDay=G.day();G.s.clovers+=10;G.log('风送来了 10 株三叶草');G.save();G.toast('新的一天，风送来了 10 株三叶草。')}
+ if(G.s.lastDay!==G.day()){G.s.lastDay=G.day();G.s.clovers+=10;G.log('风送来了 10 株紫色薰衣草');G.save();G.toast('新的一天，风送来了 10 株紫色薰衣草。')}
  G.checkTrip();apply();updatePatch()
 }
 let pat=0
@@ -207,10 +209,11 @@ G.register({
   }
  }
 })
-G.startOver=()=>{quiet=false;sleep=false;last=weather='';oldStep=null;ready=false;coach.replaceChildren();scene.hidden=true;intro.hidden=false;intro.classList.remove('leaving');$('#start').disabled=false;$('#start b').textContent='开始';apply()}
+G.startOver=(replay=false)=>{quiet=false;sleep=false;last=weather='';oldStep=null;ready=false;coach.replaceChildren();scene.hidden=true;intro.hidden=false;intro.classList.remove('leaving');$('#start').disabled=false;$('#start b').textContent=G.s.tutorial==='discover'?'开始':'回到庭院';apply();G.openLetter(replay)}
 G.reloadGarden=()=>{last=weather='';plant();G.refresh()}
 G.load().then(()=>{
  apply()
+ $('#entry-settings').disabled=false;G.openLetter()
  const start=$('#start')
  start.disabled=false;start.querySelector('b').textContent=G.s.tutorial==='discover'?'开始':'回到庭院'
  start.onclick=()=>{

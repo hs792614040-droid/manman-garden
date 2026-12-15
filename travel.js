@@ -1,4 +1,4 @@
-/* 慢慢庭院 · 铜铃杂货铺、旅行背包和邮路 */
+/* 寄心庭院 · 铜铃杂货铺、旅行背包和邮路 */
 (() => {
   'use strict';
   const G = window.G;
@@ -9,9 +9,10 @@
     crepe: ['草莓可丽饼', 'food', 30, '把新鲜草莓卷进柔软的薄饼。', '一口咬下去，春天就到了。'],
     wrap: ['田园蔬菜卷', 'food', 50, '薄饼裹着清脆的时蔬。', '走累了，在树荫下就着风吃。'],
     rice: ['番茄蛋包饭', 'food', 80, '金黄的蛋皮盖住一小座饭山。', '山顶挤上番茄酱，刚好画一颗心。'],
-    lucky: ['四叶草', 'charm', 0, '把庭院里偶遇的幸运夹进背包。', '这趟会多带回一份特产，叶子会留在旅途上。'],
+    lucky: ['蓝色四叶草', 'charm', 0, '把这枝蓝色薰衣草夹进背包。', '这趟会多带回一份特产，花香会留在旅途上。'],
+    disc: ['拾音唱片', 'prop', 20, '每次旅行归来，带回一首新曲。', '买一次就好，不用装进背包。'],
     camera: ['口袋相机', 'prop', 50, '给沿途的风景再拍一张特写。', '随身带上，相册里会多一张纪念照。可反复使用。'],
-    umbrella: ['散步小伞', 'prop', 80, '晴天遮太阳，雨天收集水珠。', '带上它的每次旅行都会捎回一株四叶草。可反复使用。'],
+    umbrella: ['散步小伞', 'prop', 80, '晴天遮太阳，雨天收集水珠。', '带上它的每次旅行都会捎回一枝蓝色四叶草。可反复使用。'],
     tape: ['花纹胶带', 'material', 10, '把风景贴在喜欢的角落。', '在创作台永久解锁胶带贴纸。'],
     paper: ['手账纸', 'material', 30, '把心事轻轻放在格子里。', '在创作台永久解锁方格与横纹纸。'],
     pencil: ['绘图铅笔', 'material', 50, '顺着一片叶子的轮廓，慢慢画。', '在创作台永久解锁细线铅笔。'],
@@ -64,7 +65,7 @@
   const esc = value => G.esc(String(value ?? ''));
   const img = (key, cls = 't-art') => `<img class="${cls}" alt="" draggable="false" src="${esc(G.asset(key))}">`;
   const ico = (key, size = 17) => G.icon(key, size);
-  const cash = n => `<span class="t-cash" aria-label="${n} 株三叶草">${G.pic('clover', 22)}${n}</span>`;
+  const cash = n => `<span class="t-cash" aria-label="${n} 株紫色薰衣草">${G.pic('clover', 22)}${n}</span>`;
   const sceneName = () => esc(state().name);
   const existing = key => items[key].lasting && qty(key) > 0;
   const setQty = (key, amount) => {
@@ -122,9 +123,9 @@
           <span class="t-good-name">${items[k].name}</span></button>`).join('')}
         <i class="t-shelf" aria-hidden="true"></i>${keys.length > 2 ? '<i class="t-shelf" aria-hidden="true"></i>' : ''}
       </div></div>`;
-    const bottomTitle = existing(key) ? (tab === 'material' ? '已解锁' : '装进背包') : exchange ? '兑换' : '购买';
-    const canPack = !state().trip && !existing(key) && qty(key) > 0 && state().bag[item.kind] !== key;
-    const subaction = tab === 'material' ? action('tools', '去创作', 'soft') : action('bag', ico('backpack') + (canPack ? ' 装进背包' : ' 背包'), 'soft');
+    const bottomTitle = key==='disc'&&existing(key)?'听唱片':existing(key) ? (tab === 'material' ? '已解锁' : '装进背包') : exchange ? '兑换' : '购买';
+    const canPack = key!=='disc'&&!state().trip && !existing(key) && qty(key) > 0 && state().bag[item.kind] !== key;
+    const subaction = key==='disc'&&!existing(key)?action('listen','留声机','soft'):tab === 'material' ? action('tools', '去创作', 'soft') : action('bag', ico('backpack') + (canPack ? ' 装进背包' : ' 背包'), 'soft');
     const count = existing(key) ? '可反复使用' : `持有 ${qty(key)} 份`;
     view(root, '庭院商店', `<div class="t-head">${cash(state().clovers)}
         ${exchange ? `<small>可兑换的特产 · ${countTrade()} 份</small>` : slimBtn('inv', '我的物品')}</div>
@@ -142,7 +143,9 @@
     bind(root, {
       select: k => update(tab, k),
       tab: k => update(k),
+      listen:()=>G.go('music'),
       buy: () => {
+        if(key==='disc'&&existing(key))return G.go('music');
         if (existing(key)) {
           if (tab === 'prop') equip(key);
           return;
@@ -188,7 +191,7 @@
         </div></div>`).join('')}
       </div>` : '';
     const bill = exchange ? pickTrade : `<div class="t-bill"><span>价格 ${cash(item.price)}</span><span>${short > 0 ? '现有' : '买后余'} ${cash(short > 0 ? s.clovers : -short)}</span></div>`;
-    const condition = short > 0 ? `<p class="t-note">${exchange ? `还差 ${short} 份特产。一起出门找找吧。` : `还差 ${short} 株三叶草。去草圃里看看吧。`}</p>` : '';
+    const condition = short > 0 ? `<p class="t-note">${exchange ? `还差 ${short} 份特产。一起出门找找吧。` : `还差 ${short} 株紫色薰衣草。去花圃里看看吧。`}</p>` : '';
     view(root, `确认${actionTitle}`, `${img(key, 't-buypic')}
       <h3>${heading}</h3>
       <p class="t-note">${item.desc}</p>
@@ -218,10 +221,12 @@
         }
         btn.disabled = true;
         setQty(key, 1);
-        G.log(exchange ? `用 ${giftCount} 份特产换回了${item.name}` : `花了 ${item.price} 株三叶草，买下${item.name}`);
+        if(key==='disc')s.discSince=Date.now();
+        G.log(exchange ? `用 ${giftCount} 份特产换回了${item.name}` : `花了 ${item.price} 株紫色薰衣草，买下${item.name}`);
         G.sound('buy');
         G.save();
         G.back();
+        if(key==='disc'){G.toast('拾音唱片已放好，旅行回来就有新曲。');return}
         G.toast(`${item.name}${item.kind === 'material' ? '已在创作台解锁' : '已收到物品栏'}`);
       }
     });
@@ -235,7 +240,7 @@
   };
   const where = {
     food: ['小肚子想吃些什么呢？', '去商店'],
-    charm: ['四叶草躲在草圃里，去找找吧。', '去庭院'],
+    charm: ['蓝色四叶草躲在花圃里，去找找吧。', '去庭院'],
     prop: ['下次出门，可以带上一件小道具。', '去商店'],
     gift: ['让旅行捎一份当地的小礼物回来。', '去旅行'],
     material: ['去商店看看新的手账材料吧。', '去商店']
@@ -272,7 +277,7 @@
   function equip(key) {
     if (state().trip) return G.go('trip');
     const type = items[key]?.kind;
-    if (!qty(key) || !slots.includes(type)) return;
+    if (key==='disc' || !qty(key) || !slots.includes(type)) return;
     state().bag[type] = key;
     G.save();
     G.go('bag', { tab: type });
@@ -282,7 +287,7 @@
     if (!it) return G.back();
     const owned = qty(it.key);
     const dest = routes.find(k => places[k].gift === it.key);
-    const goLabel = !owned ? where[it.kind][1] : it.kind === 'material' ? '去创作' : it.kind === 'gift' ? '去兑换' : state().trip ? '看看旅途' : state().bag[it.kind] === it.key ? '查看背包' : '放入背包';
+    const goLabel = owned&&it.key==='disc'?'打开留声机':!owned ? where[it.kind][1] : it.kind === 'material' ? '去创作' : it.kind === 'gift' ? '去兑换' : state().trip ? '看看旅途' : state().bag[it.kind] === it.key ? '查看背包' : '放入背包';
     view(root, label[it.kind], `${img(it.key, 't-buypic')}
       <h3>${it.name}</h3>
       <small>${collected(it.key) ? (owned && it.lasting ? '已解锁' : `持有 ${owned} 份`) : '等你发现'}</small>
@@ -296,6 +301,7 @@
           if (it.kind === 'charm') return G.scene('yard');
           return G.go('shop', { tab: it.kind, key: it.key });
         }
+        if (it.key==='disc')return G.go('music');
         if (it.kind === 'material') return G.go('studio');
         if (it.kind === 'gift') return G.go('shop', { tab: 'exchange' });
         if (opts.mode === 'bag') return G.back();
@@ -308,7 +314,7 @@
     if (state().trip) return journey(root, opts);
     const kit = validBag();
     const tab = slots.includes(opts.tab) ? opts.tab : 'food';
-    const stock = keysByKind(tab).filter(k => qty(k));
+    const stock = keysByKind(tab).filter(k => k!=='disc'&&qty(k));
     const current = kit[tab];
     const [empty, btn] = where[tab];
     const slot = k => `<button type="button" class="t-slot" data-tv="slot:${k}" aria-pressed="${k === tab}">
@@ -369,7 +375,7 @@
       <div class="t-durations">${timers.map(([time,name,sub]) => `<button type="button" data-tv="time:${time}" aria-pressed="${time === duration}"><b>${name}</b><small>${sub}</small></button>`).join('')}</div>
       <div class="t-forecast">${img('guide0','t-mapcat')}<div class="t-plan">
         ${kit.food ? `<div class="t-row"><span>这次带上</span><div class="t-row">${Object.values(kit).map(k => G.pic(k, 37)).join('')}</div></div>` : '<b>先给小猫装一份便当吧。</b>'}
-        <p class="t-note">${place.desc}，回来捎一张明信片和${kit.charm ? '两份' : '一份'}${items[place.gift].name}。${kit.prop === 'camera' ? '还会多拍一张特写。' : kit.prop === 'umbrella' ? '还有一株四叶草。' : ''}</p>
+        <p class="t-note">${place.desc}，回来捎一张明信片和${kit.charm ? '两份' : '一份'}${items[place.gift].name}。${kit.prop === 'camera' ? '还会多拍一张特写。' : kit.prop === 'umbrella' ? '还有一枝蓝色四叶草。' : ''}</p>
       </div></div>
       <div class="t-bottom">${action('go', kit.food ? '出发去' + place.name + ' ' + ico('arrow-right') : '去装便当')}</div>`, true, 't-prepare');
     const update = changes => { Object.assign(opts, { dest, duration }, changes); prepare(root, opts); };
@@ -413,10 +419,11 @@
       return false;
     }
     trip.arrived = true;
+    G.unlockSong(trip);
     G.log(`${state().name}从${places[trip.dest].name}回来了`);
     G.save();
     G.sound('letter');
-    if (!['trip','bag'].includes(G.current())) G.toast(`${state().name}回来了，带了一张明信片`);
+    if (!['trip','bag'].includes(G.current())) G.toast(`${state().name}回来了，带了${trip.song?'一首新曲和':''}一张明信片`);
     return true;
   };
   function onRoad(root, trip) {
@@ -458,16 +465,17 @@
     const header = `<div class="t-picture">
       ${img(dest, 't-landscape')}
       <span>${ico('map-pin')} ${place.name}<small>${receivedStamp(trip.at)}</small></span>
-      <div class="t-postmark" aria-hidden="true">${ico('paw-print', 22)}<b>慢慢邮局</b></div>
+      <div class="t-postmark" aria-hidden="true">${ico('paw-print', 22)}<b>寄心邮局</b></div>
     </div>`;
     view(root, '一封回信', `<article class="t-card">
       ${header}
       <div class="t-letter"><p>${esc(trip.letter)}</p><span>—— ${sceneName()}</span></div></article>
       <div class="t-gifts">
         <span>${G.pic(place.gift,42)}${items[place.gift].name} × ${nr}</span>
-        ${kit.prop === 'umbrella' ? `<span>${G.pic('lucky',38)}四叶草 × 1</span>` : ''}
+        ${kit.prop === 'umbrella' ? `<span>${G.pic('lucky',38)}蓝色四叶草 × 1</span>` : ''}
         ${kit.prop === 'camera' ? `<span>${G.pic('camera',38)}纪念照 × 1</span>` : ''}
       </div>
+      ${trip.song?'<button class="arrival-music" data-go="music">'+G.pic('disc',32)+'<span>新曲 · '+G.trackTitle(trip.song)+'</span>'+ico('chevron-right')+'</button>':''}
       <p class="t-note t-center">收下后，可以在相册和故事里重温旅途。</p>
       <div class="t-bottom">${action('receive', '收下明信片和礼物')}</div>`, false, 't-post');
     bind(root, { receive: (_, btn) => receive(root, trip, btn) });

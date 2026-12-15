@@ -1,4 +1,4 @@
-/* 慢慢庭院 · 本机手账
+/* 寄心庭院 · 本机手账
    所有照片先在本机缩小并重新编码。画布由可撤销的笔迹和可移动的贴纸组成。 */
 (() => {
   'use strict';
@@ -274,7 +274,7 @@
     });
   }
   async function exportItem(item){
-    const stem='慢慢庭院-'+dayKey(item.createdAt);
+    const stem='寄心庭院-'+dayKey(item.createdAt);
     try{
       if(item.image&&item.type==='art')return await G.share(stem+'.png',item.image);
       if(item.image&&!item.body&&!item.mood&&item.image.startsWith('data:image/')){
@@ -364,10 +364,10 @@
     ['草木',['clover','lucky','acorn','shell']],
     ['日常',['waffle','crepe','wrap','rice','tea','bell','camera','umbrella']],
     ['家具',['chair','lamp','plant','table','cushion','shelf']],
-    ['纸物',['envelope','journal','book','backpack','cottage','map','paper','paint','pencil']]
+    ['纸物',['disc','gramophone','envelope','journal','book','backpack','cottage','map','paper','paint','pencil']]
   ];
   const names={
-    cat:'橘猫',sleep:'小憩',walk:'出行',mailcat:'寄信',clover:'三叶草',lucky:'四叶草',
+    disc:'拾音唱片',gramophone:'花信留声机',cat:'橘猫',sleep:'小憩',walk:'出行',mailcat:'寄信',clover:'紫色薰衣草',lucky:'蓝色四叶草',
     acorn:'橡果',shell:'贝壳',waffle:'华夫饼',crepe:'薄饼',wrap:'卷饼',rice:'饭团',
     tea:'茶',bell:'铃铛',camera:'相机',umbrella:'小伞',chair:'木椅',lamp:'灯',
     plant:'盆栽',table:'木桌',cushion:'靠垫',shelf:'书架',envelope:'信封',journal:'手账',

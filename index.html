@@ -6,24 +6,25 @@
 <meta name="theme-color" content="#fff3d8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="慢慢庭院">
-<title>慢慢庭院 · 橘猫的旅行手账</title>
+<meta name="apple-mobile-web-app-title" content="寄心庭院">
+<title>寄心庭院 · 橘猫的旅行手账</title>
 <link rel="preload" as="image" href="art/cover.webp">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="garden.css">
+<link rel="stylesheet" href="music.css">
 <link rel="stylesheet" href="pages.css">
 <link rel="stylesheet" href="travel.css">
 <link rel="stylesheet" href="atelier.css">
 </head>
 <body>
-<main id="app" aria-label="慢慢庭院">
+<main id="app" aria-label="寄心庭院">
   <section id="scene" data-step="" aria-label="庭院" hidden>
-    <div id="world"><img id="view" src="art/yard.webp" alt=""><div id="air"></div><div id="objects"></div><div id="patch" role="group" aria-label="三叶草圃"></div></div>
+    <div id="world"><img id="view" src="art/yard.webp" alt=""><div id="air"></div><div id="objects"></div><div id="patch" role="group" aria-label="薰衣草花圃"></div></div>
     <div id="hud"></div><div id="coach"></div>
   </section>
-  <section id="intro" aria-label="启动页">
+  <section id="intro" class="behind" aria-label="启动页">
     <div class="cover"></div><div id="breeze"></div>
     <svg viewBox="0 0 58 51" id="flutter" aria-hidden="true" stroke="#75471a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <g class="wings"><path d="M29 25 Q-4 -13 4 18 Q6 27 15 29 C6 46 23 51 29 30 C35 51 52 46 43 29 Q52 27 54 18 Q62 -13 29 25Z" fill="#ffda65"/>
@@ -33,14 +34,23 @@
     </svg>
     <div class="mast">
       <div class="sprig" aria-hidden="true"><i></i><svg width="40" height="31" viewBox="0 0 40 31"><g stroke="#584629" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path fill="#92b552" d="M20 22Q1 23 2 7Q20 7 20 22"/><path fill="#afcc62" d="M20 22Q17 3 37 3Q36 20 20 22"/><path d="M20 29C20 21 23 16 29 11M20 23 11 15" fill="none"/></g></svg><i></i></div>
-      <h1 aria-label="慢慢庭院"><span>慢</span><span>慢</span><span>庭</span><span>院</span></h1>
+      <h1 aria-label="寄心庭院"><span>寄</span><span>心</span><span>庭</span><span>院</span></h1>
       <p>把心事种下，慢慢长出光</p>
     </div>
+    <button id="entry-settings" data-go="settings" aria-label="设置" disabled></button>
     <button id="start" disabled><span id="paw"></span><b>开始</b></button>
+  </section>
+  <section id="prologue" aria-label="开场动画">
+    <div class="letterdrop" aria-hidden="true"><div class="letter-shell">
+      <div class="lid"></div><div class="postcard"><span>寄　心</span><i></i></div>
+      <div class="pocket"></div><div class="seal">♥</div>
+    </div></div>
+    <div class="postline">一封来自庭院的信</div>
+    <button id="skip-film" aria-label="跳过开场动画">跳过</button>
   </section>
   <div id="pages"></div><div role="status" aria-live="polite" id="toast" hidden></div>
 </main>
 <script src="icons.js"></script><script src="sprites.js"></script>
 <script src="core.js"></script><script src="travel.js"></script>
-<script src="atelier.js"></script><script src="pages.js"></script><script src="garden.js"></script>
+<script src="atelier.js"></script><script src="pages.js"></script><script src="music.js"></script><script src="garden.js"></script>
 </body></html>
